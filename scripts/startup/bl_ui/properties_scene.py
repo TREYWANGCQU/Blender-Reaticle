@@ -389,6 +389,8 @@ class SCENE_PT_rigid_body_world_settings(RigidBodySubPanel, Panel):
 
             col = col.column()
             col.prop(rbw, "time_scale", text="Speed")
+            col.prop(rbw, "erp", text="ERP")
+            col.prop(rbw, "cfm", text="CFM")
 
             col = flow.column()
             col.active = rbw.enabled
@@ -397,6 +399,50 @@ class SCENE_PT_rigid_body_world_settings(RigidBodySubPanel, Panel):
             col = col.column()
             col.prop(rbw, "substeps_per_frame")
             col.prop(rbw, "solver_iterations")
+            col.prop(rbw, "lsr", text="LSR")
+
+
+class SCENE_PT_rigid_body_world_periodic_boundary(RigidBodySubPanel, Panel):
+    bl_label = "Periodic Boundary"
+    bl_options = {'DEFAULT_CLOSED'}
+
+    def draw(self, context):
+        layout = self.layout
+
+        scene = context.scene
+        rbw = scene.rigidbody_world
+
+        if rbw is not None:
+            col = layout.column(align=True)
+            col.active = rbw.enabled
+            col.label(text="Periodic Boundary Settings:")
+
+            row = col.row(align=True)
+            sub = row.row(align=True)
+            sub.scale_x = 0.5
+            sub.prop(rbw, "use_periodic_x", toggle=True, text="X Axis")
+            sub = row.row(align=True)
+            sub.active = rbw.use_periodic_x
+            sub.prop(rbw, "lower_periodic_x", text="Lower")
+            sub.prop(rbw, "upper_periodic_x", text="Upper")
+
+            row = col.row(align=True)
+            sub = row.row(align=True)
+            sub.scale_x = 0.5
+            sub.prop(rbw, "use_periodic_y", toggle=True, text="Y Axis")
+            sub = row.row(align=True)
+            sub.active = rbw.use_periodic_y
+            sub.prop(rbw, "lower_periodic_y", text="Lower")
+            sub.prop(rbw, "upper_periodic_y", text="Upper")
+
+            row = col.row(align=True)
+            sub = row.row(align=True)
+            sub.scale_x = 0.5
+            sub.prop(rbw, "use_periodic_z", toggle=True, text="Z Axis")
+            sub = row.row(align=True)
+            sub.active = rbw.use_periodic_z
+            sub.prop(rbw, "lower_periodic_z", text="Lower")
+            sub.prop(rbw, "upper_periodic_z", text="Upper")
 
 
 class SCENE_PT_rigid_body_cache(RigidBodySubPanel, Panel):
@@ -482,6 +528,7 @@ classes = (
     SCENE_PT_audio,
     SCENE_PT_rigid_body_world,
     SCENE_PT_rigid_body_world_settings,
+    SCENE_PT_rigid_body_world_periodic_boundary,
     SCENE_PT_rigid_body_cache,
     SCENE_PT_rigid_body_field_weights,
     SCENE_PT_eevee_light_probes,

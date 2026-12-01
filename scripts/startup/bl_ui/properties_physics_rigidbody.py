@@ -327,6 +327,48 @@ class PHYSICS_PT_rigid_body_dynamics_deactivation(PHYSICS_PT_rigidbody_panel, Pa
         # TODO: other parameters such as time?
 
 
+class PHYSICS_PT_rigid_body_data(PHYSICS_PT_rigidbody_panel, Panel):
+    bl_label = "Rigid Body Data"
+    bl_parent_id = "PHYSICS_PT_rigid_body"
+    bl_options = {'DEFAULT_CLOSED'}
+    COMPAT_ENGINES = {
+        'BLENDER_RENDER',
+        'BLENDER_EEVEE',
+        'BLENDER_WORKBENCH',
+    }
+
+    @classmethod
+    def poll(cls, context):
+        obj = context.object
+        return (
+            obj and obj.rigid_body and
+            obj.rigid_body.type == 'ACTIVE' and
+            (context.engine in cls.COMPAT_ENGINES)
+        )
+
+    def draw(self, context):
+        layout = self.layout
+        layout.use_property_split = True
+
+        ob = context.object
+        rbo = ob.rigid_body
+
+        col = layout.column()
+        col.label(text="Transformation:")
+        col.prop(rbo, "lin_vel", text="Linear Velocity")
+        col.prop(rbo, "an_vel", text="Angular Velocity")
+        col.prop(rbo, "pos", text="Position")
+        col.prop(rbo, "orn", text="Orientation")
+
+        col = layout.column()
+        col.label(text="Force & Stress:")
+        col.prop(rbo, "totalforce", text="Total Force")
+        col.prop(rbo, "totaltorque", text="Total Torque")
+        col.prop(rbo, "num_contacts", text="Number of Contacts")
+        col.prop(rbo, "forcechain_force", text="Chain Force")
+        col.prop(rbo, "chris_stress_z", text="Christoffersen Stress Z")
+
+
 classes = (
     PHYSICS_PT_rigid_body,
     PHYSICS_PT_rigid_body_settings,
@@ -336,6 +378,7 @@ classes = (
     PHYSICS_PT_rigid_body_collisions_collections,
     PHYSICS_PT_rigid_body_dynamics,
     PHYSICS_PT_rigid_body_dynamics_deactivation,
+    PHYSICS_PT_rigid_body_data,
 )
 
 

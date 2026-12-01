@@ -316,8 +316,56 @@ class ConnectRigidBodies(Operator):
             return {'CANCELLED'}
 
 
+class RecordState(Operator):
+    """Record rigid body transformations at the current frame"""
+    bl_idname = "rigidbody.record_state"
+    bl_label = "Record State"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    @classmethod
+    def poll(cls, context):
+        obj = context.object
+        return (obj is not None and obj.rigid_body is not None)
+
+    def execute(self, context):
+        scene = context.scene
+
+        for obj in scene.objects:
+            if not obj.rigid_body or obj.rigid_body.type != 'ACTIVE':
+                obj.select_set(False)
+            else:
+                obj.select_set(True)
+
+        objects = context.selected_objects
+
+        for obj in objects:
+            mat = obj.matrix_world.copy()
+            if obj.parent:
+                mat = obj.matrix_parent_inverse.inverted() @ obj.parent.matrix_world.inverted() @ mat
+
+            obj.location = mat.to_translation()
+
+            rot_mode = obj.rotation_mode
+            if rot_mode == 'QUATERNION':
+                q1 = obj.rotation_quaternion
+                q2 = mat.to_quaternion()
+                if q1.dot(q2) < 0.0:
+                    obj.rotation_quaternion = -q2
+                else:
+                    obj.rotation_quaternion = q2
+            elif rot_mode == 'AXIS_ANGLE':
+                aa = mat.to_quaternion().to_axis_angle()
+                obj.rotation_axis_angle = (aa[1], *aa[0])
+            else:
+                obj.rotation_euler = mat.to_euler(rot_mode, obj.rotation_euler)
+
+        bpy.ops.object.select_all(action='DESELECT')
+        return {'FINISHED'}
+
+
 classes = (
     BakeToKeyframes,
     ConnectRigidBodies,
     CopyRigidbodySettings,
+    RecordState,
 )
