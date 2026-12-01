@@ -34,9 +34,12 @@ enum ePointCache_DataType : short {
   BPHYS_DATA_XCONST = 4,    /* Used for cloth. */
   BPHYS_DATA_SIZE = 5,
   BPHYS_DATA_TIMES = 6,
+  BPHYS_DATA_FORCE = 6,
   BPHYS_DATA_BOIDS = 7,
+  BPHYS_DATA_TORQUE = 8,
+  BPHYS_DATA_CONTACT = 9,
 
-  BPHYS_TOT_DATA = 8,
+  BPHYS_TOT_DATA = 10,
 };
 
 /** #PTCacheExtra::type */
@@ -103,7 +106,7 @@ struct PTCacheMem {
   unsigned int data_types = 0, flag = 0;
 
   /** BPHYS_TOT_DATA. */
-  void *data[/*BPHYS_TOT_DATA*/ 8] = {};
+  void *data[/*BPHYS_TOT_DATA*/ 10] = {};
 
   ListBaseT<PTCacheExtra> extradata = {nullptr, nullptr};
 };

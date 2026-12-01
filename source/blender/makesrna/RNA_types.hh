@@ -236,6 +236,12 @@ enum PropertyUnit {
   PROP_UNIT_FREQUENCY = (15 << 16),         /* Hz */
   PROP_UNIT_WAVELENGTH_UM = (16 << 16),     /* `um` (independent of scene). */
   PROP_UNIT_AUDIO_LEVEL = (17 << 16),       /* dB (independent of scene). */
+  PROP_UNIT_FORCE = (18 << 16),             /* N */
+  PROP_UNIT_STRESS = (19 << 16),            /* Pa */
+  PROP_UNIT_TORQUE = (20 << 16),            /* N*m */
+  PROP_UNIT_ANVELOCITY = (21 << 16),        /* rad/s */
+  PROP_UNIT_IMPULSE = (22 << 16),           /* N*s */
+  PROP_UNIT_IMPULSE_MOMENT = (23 << 16),    /* N*m*s */
 };
 ENUM_OPERATORS(PropertyUnit)
 
@@ -356,6 +362,14 @@ enum PropertySubType {
 
   /* Wavelength with default unit um. */
   PROP_WAVELENGTH_UM = 50 | PROP_UNIT_WAVELENGTH_UM,
+
+  /* DEM physical quantities. */
+  PROP_FORCE = 51 | PROP_UNIT_FORCE,
+  PROP_STRESS = 52 | PROP_UNIT_STRESS,
+  PROP_TORQUE = 53 | PROP_UNIT_TORQUE,
+  PROP_ANVELOCITY = 54 | PROP_UNIT_ANVELOCITY,
+  PROP_IMPULSE = 55 | PROP_UNIT_IMPULSE,
+  PROP_IMPULSE_MOMENT = 56 | PROP_UNIT_IMPULSE_MOMENT,
 };
 
 /** These two enum types can be combined. */

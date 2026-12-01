@@ -29,6 +29,10 @@ enum eRigidBodyWorld_Flag : int {
   /* RBW_FLAG_NEEDS_REBUILD = (1 << 1), */ /* UNUSED */
   /** Use split impulse when stepping the simulation. */
   RBW_FLAG_USE_SPLIT_IMPULSE = (1 << 2),
+  /** Periodic boundary flags. */
+  RBW_FLAG_USE_PERIODIC_X = (1 << 3),
+  RBW_FLAG_USE_PERIODIC_Y = (1 << 4),
+  RBW_FLAG_USE_PERIODIC_Z = (1 << 5),
 };
 ENUM_OPERATORS(eRigidBodyWorld_Flag)
 
@@ -214,6 +218,21 @@ struct RigidBodyWorld {
   eRigidBodyWorld_Flag flag = {};
   /** Used to speed up or slow down the simulation. */
   float time_scale = 0;
+
+  /** Solver parameters (ERP, CFM, least squares residual threshold). */
+  float erp = 0.2f;
+  float cfm = 0.0f;
+  float lsr = 0.0f;
+  /** Length scale factor for DEM simulation. */
+  float length_scale = 1.0f;
+
+  /** Periodic boundary limits. */
+  float upper_periodic_x = 0.0f;
+  float lower_periodic_x = 0.0f;
+  float upper_periodic_y = 0.0f;
+  float lower_periodic_y = 0.0f;
+  float upper_periodic_z = 0.0f;
+  float lower_periodic_z = 0.0f;
 };
 
 /* ******************************** */
@@ -283,6 +302,22 @@ struct RigidBodyOb {
 
   /** This pointer is shared between all evaluated copies. */
   struct RigidBodyOb_Shared *shared = nullptr;
+
+  /** DEM physics output records (8-byte aligned: 38 floats = 152 bytes). */
+  float totalforce[3] = {};
+  float totaltorque[3] = {};
+  float lin_vel[3] = {};
+  float an_vel[3] = {};
+  float num_contacts = 0;
+  float rigidbody_id = 0;
+  float chris_stress_x[3] = {};
+  float chris_stress_y[3] = {};
+  float chris_stress_z[3] = {};
+  float forcechain_id[3] = {};
+  float forcechain_force[3] = {};
+  float forcechain_normal1[3] = {};
+  float forcechain_normal2[3] = {};
+  float forcechain_normal3[3] = {};
 };
 
 /* ******************************** */
