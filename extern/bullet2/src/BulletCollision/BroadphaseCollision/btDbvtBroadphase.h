@@ -105,6 +105,7 @@ struct btDbvtBroadphase : btBroadphaseInterface
 	~btDbvtBroadphase();
 	void collide(btDispatcher* dispatcher);
 	void optimize();
+	void setPeriodic(const btVector3& box_size);
 
 	/* btBroadphaseInterface Implementation	*/
 	btBroadphaseProxy* createProxy(const btVector3& aabbMin, const btVector3& aabbMax, int shapeType, void* userPtr, int collisionFilterGroup, int collisionFilterMask, btDispatcher* dispatcher);

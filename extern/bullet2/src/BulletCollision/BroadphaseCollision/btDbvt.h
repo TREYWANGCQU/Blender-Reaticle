@@ -150,6 +150,10 @@ struct btDbvtAabbMm
 									  const btDbvtAabbMm& b);
 
 	DBVT_INLINE friend bool Intersect(const btDbvtAabbMm& a,
+									  const btDbvtAabbMm& b,
+									  const btVector3& box_Periodic);
+
+	DBVT_INLINE friend bool Intersect(const btDbvtAabbMm& a,
 									  const btVector3& b);
 
 	DBVT_INLINE friend btScalar Proximity(const btDbvtAabbMm& a,
@@ -304,6 +308,7 @@ struct btDbvt
 	int m_lkhd;
 	int m_leaves;
 	unsigned m_opath;
+	btVector3 m_box_Periodic;
 
 	btAlignedObjectArray<sStkNN> m_stkStack;
 
@@ -313,6 +318,7 @@ struct btDbvt
 	void clear();
 	bool empty() const { return (0 == m_root); }
 	void optimizeBottomUp();
+	void set_box_Periodic(const btVector3& box_size);
 	void optimizeTopDown(int bu_treshold = 128);
 	void optimizeIncremental(int passes);
 	btDbvtNode* insert(const btDbvtVolume& box, void* data);
@@ -642,6 +648,43 @@ DBVT_INLINE bool Intersect(const btDbvtAabbMm& a,
 
 //
 DBVT_INLINE bool Intersect(const btDbvtAabbMm& a,
+						   const btDbvtAabbMm& b,
+						   const btVector3& box_Periodic)
+{
+	btVector3 a_aabbMax = a.Maxs();
+	btVector3 a_aabbMin = a.Mins();
+	const btVector3& b_aabbMax = b.Maxs();
+	const btVector3& b_aabbMin = b.Mins();
+	btVector3 dist = a.Center() - b.Center();
+	btVector3 shift(btScalar(0.0), btScalar(0.0), btScalar(0.0));
+
+	for (unsigned int i = 0; i < 3; i++)
+	{
+		if (box_Periodic.m_floats[i] > btScalar(0.0))
+		{
+			if (dist.m_floats[i] < btScalar(-0.5) * box_Periodic.m_floats[i])
+			{
+				shift.m_floats[i] = box_Periodic.m_floats[i];
+			}
+			else if (dist.m_floats[i] >= btScalar(0.5) * box_Periodic.m_floats[i])
+			{
+				shift.m_floats[i] = -box_Periodic.m_floats[i];
+			}
+		}
+	}
+	a_aabbMin += shift;
+	a_aabbMax += shift;
+
+	return ((a_aabbMin[0] <= b_aabbMax[0]) &&
+			(a_aabbMax[0] >= b_aabbMin[0]) &&
+			(a_aabbMin[1] <= b_aabbMax[1]) &&
+			(a_aabbMax[1] >= b_aabbMin[1]) &&
+			(a_aabbMin[2] <= b_aabbMax[2]) &&
+			(a_aabbMax[2] >= b_aabbMin[2]));
+}
+
+//
+DBVT_INLINE bool Intersect(const btDbvtAabbMm& a,
 						   const btVector3& b)
 {
 	return ((b.x() >= a.mi.x()) &&
@@ -848,7 +891,7 @@ inline void btDbvt::collideTT(const btDbvtNode* root0,
 					stkStack[depth++] = sStkNN(p.a->childs[0], p.a->childs[1]);
 				}
 			}
-			else if (Intersect(p.a->volume, p.b->volume))
+			else if (Intersect(p.a->volume, p.b->volume, m_box_Periodic))
 			{
 				if (p.a->isinternal())
 				{
@@ -1041,7 +1084,7 @@ inline void btDbvt::collideTTpersistentStack(const btDbvtNode* root0,
 					m_stkStack[depth++] = sStkNN(p.a->childs[0], p.a->childs[1]);
 				}
 			}
-			else if (Intersect(p.a->volume, p.b->volume))
+			else if (Intersect(p.a->volume, p.b->volume, m_box_Periodic))
 			{
 				if (p.a->isinternal())
 				{
@@ -1168,7 +1211,7 @@ inline void btDbvt::collideTV(const btDbvtNode* root,
 		{
 			const btDbvtNode* n = stack[stack.size() - 1];
 			stack.pop_back();
-			if (Intersect(n->volume, volume))
+			if (Intersect(n->volume, volume, m_box_Periodic))
 			{
 				if (n->isinternal())
 				{
@@ -1203,7 +1246,7 @@ inline void btDbvt::collideTVNoStackAlloc(const btDbvtNode* root,
 		{
 			const btDbvtNode* n = stack[stack.size() - 1];
 			stack.pop_back();
-			if (Intersect(n->volume, volume))
+			if (Intersect(n->volume, volume, m_box_Periodic))
 			{
 				if (n->isinternal())
 				{

@@ -202,6 +202,13 @@ btBroadphaseProxy* btDbvtBroadphase::createProxy(const btVector3& aabbMin,
 }
 
 //
+void btDbvtBroadphase::setPeriodic(const btVector3& box_size)
+{
+	m_sets[0].set_box_Periodic(box_size);
+	m_sets[1].set_box_Periodic(box_size);
+}
+
+//
 void btDbvtBroadphase::destroyProxy(btBroadphaseProxy* absproxy,
 									btDispatcher* dispatcher)
 {
@@ -591,7 +598,7 @@ void btDbvtBroadphase::collide(btDispatcher* dispatcher)
 				btBroadphasePair& p = pairs[(m_cid + i) % pairs.size()];
 				btDbvtProxy* pa = (btDbvtProxy*)p.m_pProxy0;
 				btDbvtProxy* pb = (btDbvtProxy*)p.m_pProxy1;
-				if (!Intersect(pa->leaf->volume, pb->leaf->volume))
+				if (!Intersect(pa->leaf->volume, pb->leaf->volume, m_sets[0].m_box_Periodic))
 				{
 #if DBVT_BP_SORTPAIRS
 					if (pa->m_uniqueId > pb->m_uniqueId)

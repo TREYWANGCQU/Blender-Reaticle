@@ -1025,6 +1025,7 @@ void btSequentialImpulseConstraintSolver::convertContact(btPersistentManifold* m
 		{
 			btVector3 rel_pos1;
 			btVector3 rel_pos2;
+			btVector3 shift_A(btScalar(0.0), btScalar(0.0), btScalar(0.0));
 			btScalar relaxation;
 
 			int frictionIndex = m_tmpSolverContactConstraintPool.size();
@@ -1038,6 +1039,22 @@ void btSequentialImpulseConstraintSolver::convertContact(btPersistentManifold* m
 			const btVector3& pos2 = cp.getPositionWorldOnB();
 
 			rel_pos1 = pos1 - colObj0->getWorldTransform().getOrigin();
+			const btVector3 dist = colObj0->getWorldTransform().getOrigin() - colObj1->getWorldTransform().getOrigin();
+			for (int i = 0; i < 3; i++)
+			{
+				if (infoGlobal.m_box_periodic.m_floats[i] > btScalar(0.0))
+				{
+					if (dist.m_floats[i] >= btScalar(0.5) * infoGlobal.m_box_periodic.m_floats[i])
+					{
+						shift_A.m_floats[i] = -infoGlobal.m_box_periodic.m_floats[i];
+					}
+					else if (dist.m_floats[i] < btScalar(-0.5) * infoGlobal.m_box_periodic.m_floats[i])
+					{
+						shift_A.m_floats[i] = infoGlobal.m_box_periodic.m_floats[i];
+					}
+				}
+			}
+			rel_pos1 -= shift_A;
 			rel_pos2 = pos2 - colObj1->getWorldTransform().getOrigin();
 
 			btVector3 vel1;
@@ -1377,6 +1394,11 @@ void btSequentialImpulseConstraintSolver::convertBodies(btCollisionObject** bodi
 		int bodyId = getOrInitSolverBody(*bodies[i], infoGlobal.m_timeStep);
 
 		btRigidBody* body = btRigidBody::upcast(bodies[i]);
+		if (body)
+		{
+			body->clearNumContacts();
+			body->clearForcesRecord();
+		}
 		if (body && body->getInvMass())
 		{
 			btSolverBody& solverBody = m_tmpSolverBodyPool[bodyId];
@@ -1779,6 +1801,32 @@ void btSequentialImpulseConstraintSolver::writeBackContacts(int iBegin, int iEnd
 			pt->m_appliedImpulseLateral2 = m_tmpSolverContactFrictionConstraintPool[solveManifold.m_frictionIndex + 1].m_appliedImpulse;
 		}
 		//do a callback here?
+		btSolverBody* body1 = &m_tmpSolverBodyPool[solveManifold.m_solverBodyIdA];
+		btSolverBody* body2 = &m_tmpSolverBodyPool[solveManifold.m_solverBodyIdB];
+		const btVector3 vec_pos = body1->m_worldTransform.getOrigin() - body2->m_worldTransform.getOrigin();
+		if (pt->m_appliedImpulse > btScalar(0.0) && infoGlobal.m_timeStep > btScalar(0.0))
+		{
+			if (body1->m_originalBody)
+			{
+				body1->m_originalBody->setRigidbodyId(solveManifold.m_solverBodyIdA);
+				body1->m_originalBody->addNumContacts();
+				body1->m_originalBody->setForceChains(
+					pt->m_appliedImpulse / infoGlobal.m_timeStep,
+					solveManifold.m_solverBodyIdB,
+					solveManifold.m_contactNormal1,
+					vec_pos);
+			}
+			if (body2->m_originalBody)
+			{
+				body2->m_originalBody->setRigidbodyId(solveManifold.m_solverBodyIdB);
+				body2->m_originalBody->addNumContacts();
+				body2->m_originalBody->setForceChains(
+					pt->m_appliedImpulse / infoGlobal.m_timeStep,
+					solveManifold.m_solverBodyIdA,
+					solveManifold.m_contactNormal2,
+					-vec_pos);
+			}
+		}
 	}
 }
 
@@ -1825,6 +1873,24 @@ void btSequentialImpulseConstraintSolver::writeBackBodies(int iBegin, int iEnd, 
 				m_tmpSolverBodyPool[i].m_angularVelocity +
 				m_tmpSolverBodyPool[i].m_externalTorqueImpulse);
 
+			if (infoGlobal.m_timeStep > btScalar(0.0) && body->getInvMass() > btScalar(0.0))
+			{
+				const btVector3 inv_mass_dt = m_tmpSolverBodyPool[i].m_invMass * infoGlobal.m_timeStep;
+				btVector3 force_record(btScalar(0.0), btScalar(0.0), btScalar(0.0));
+				for (int axis = 0; axis < 3; axis++)
+				{
+					if (inv_mass_dt[axis] != btScalar(0.0))
+					{
+						force_record[axis] = m_tmpSolverBodyPool[i].m_deltaLinearVelocity[axis] / inv_mass_dt[axis];
+					}
+				}
+				body->setTotalForceRecord(force_record);
+				body->setTotalTorqueRecord(
+					body->getInvInertiaTensorWorld().inverse() * m_tmpSolverBodyPool[i].m_deltaAngularVelocity / infoGlobal.m_timeStep);
+			}
+			body->clearForceChains();
+			body->clearNumContacts();
+
 			if (infoGlobal.m_splitImpulse)
 				m_tmpSolverBodyPool[i].m_originalBody->setWorldTransform(m_tmpSolverBodyPool[i].m_worldTransform);
 
@@ -1837,13 +1903,14 @@ btScalar btSequentialImpulseConstraintSolver::solveGroupCacheFriendlyFinish(btCo
 {
 	BT_PROFILE("solveGroupCacheFriendlyFinish");
 
+	writeBackBodies(0, m_tmpSolverBodyPool.size(), infoGlobal);
+
 	if (infoGlobal.m_solverMode & SOLVER_USE_WARMSTARTING)
 	{
 		writeBackContacts(0, m_tmpSolverContactConstraintPool.size(), infoGlobal);
 	}
 
 	writeBackJoints(0, m_tmpSolverNonContactConstraintPool.size(), infoGlobal);
-	writeBackBodies(0, m_tmpSolverBodyPool.size(), infoGlobal);
 
 	m_tmpSolverContactConstraintPool.resizeNoInitialize(0);
 	m_tmpSolverNonContactConstraintPool.resizeNoInitialize(0);

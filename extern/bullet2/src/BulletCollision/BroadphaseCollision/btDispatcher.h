@@ -16,6 +16,8 @@ subject to the following restrictions:
 #ifndef BT_DISPATCHER_H
 #define BT_DISPATCHER_H
 #include "LinearMath/btScalar.h"
+#include "LinearMath/btVector3.h"
+#include "LinearMath/btVector3.h"
 
 class btCollisionAlgorithm;
 struct btBroadphaseProxy;
@@ -47,7 +49,9 @@ struct btDispatcherInfo
 		  m_allowedCcdPenetration(btScalar(0.04)),
 		  m_useConvexConservativeDistanceUtil(false),
 		  m_convexConservativeDistanceThreshold(0.0f),
-		  m_deterministicOverlappingPairs(false)
+		  m_deterministicOverlappingPairs(false),
+		  m_mi_periodic(btScalar(0.0), btScalar(0.0), btScalar(0.0)),
+		  m_mx_periodic(btScalar(0.0), btScalar(0.0), btScalar(0.0))
 	{
 	}
 	btScalar m_timeStep;
@@ -63,6 +67,8 @@ struct btDispatcherInfo
 	bool m_useConvexConservativeDistanceUtil;
 	btScalar m_convexConservativeDistanceThreshold;
 	bool m_deterministicOverlappingPairs;
+	btVector3 m_mi_periodic;
+	btVector3 m_mx_periodic;
 };
 
 enum ebtDispatcherQueryType

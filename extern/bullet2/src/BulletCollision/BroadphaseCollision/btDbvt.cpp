@@ -465,6 +465,7 @@ btDbvt::btDbvt()
 	m_lkhd = -1;
 	m_leaves = 0;
 	m_opath = 0;
+	m_box_Periodic.setValue(btScalar(0.0), btScalar(0.0), btScalar(0.0));
 }
 
 //
@@ -483,6 +484,13 @@ void btDbvt::clear()
 	m_lkhd = -1;
 	m_stkStack.clear();
 	m_opath = 0;
+	m_box_Periodic.setValue(btScalar(0.0), btScalar(0.0), btScalar(0.0));
+}
+
+//
+void btDbvt::set_box_Periodic(const btVector3& box_size)
+{
+	m_box_Periodic = box_size;
 }
 
 //

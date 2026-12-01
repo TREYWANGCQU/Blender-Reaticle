@@ -49,6 +49,9 @@ protected:
 	btAlignedObjectArray<btRigidBody*> m_nonStaticRigidBodies;
 
 	btVector3 m_gravity;
+	btVector3 m_mi_periodic;
+	btVector3 m_mx_periodic;
+	bool m_is_periodic[3];
 
 	//for variable timesteps
 	btScalar m_localTime;
@@ -106,6 +109,7 @@ public:
 
 	///if maxSubSteps > 0, it will interpolate motion between fixedTimeStep's
 	virtual int stepSimulation(btScalar timeStep, int maxSubSteps = 1, btScalar fixedTimeStep = btScalar(1.) / btScalar(60.));
+	virtual int stepSimulationSubSteps(btScalar timeStep, int maxSubSteps = 1, int SubSteps = 50);
 
     virtual void solveConstraints(btContactSolverInfo & solverInfo);
     
@@ -148,6 +152,8 @@ public:
 	virtual void addRigidBody(btRigidBody * body, int group, int mask);
 
 	virtual void removeRigidBody(btRigidBody * body);
+	virtual void setPeriodicBoundary(const btVector3& mi_periodic, const btVector3& mx_periodic);
+	virtual void enablePeriodicBoundary(const bool enable[3]);
 
 	///removeCollisionObject will first check if it is a rigid body, if so call removeRigidBody otherwise call btCollisionWorld::removeCollisionObject
 	virtual void removeCollisionObject(btCollisionObject * collisionObject);

@@ -48,8 +48,17 @@ void btRigidBody::setupRigidBody(const btRigidBody::btRigidBodyConstructionInfo&
 	m_gravity.setValue(btScalar(0.0), btScalar(0.0), btScalar(0.0));
 	m_gravity_acceleration.setValue(btScalar(0.0), btScalar(0.0), btScalar(0.0));
 	m_totalForce.setValue(btScalar(0.0), btScalar(0.0), btScalar(0.0));
-	m_totalTorque.setValue(btScalar(0.0), btScalar(0.0), btScalar(0.0)),
-		setDamping(constructionInfo.m_linearDamping, constructionInfo.m_angularDamping);
+	m_totalTorque.setValue(btScalar(0.0), btScalar(0.0), btScalar(0.0));
+	clearForcesRecord();
+	clearForceChains();
+	clearNumContacts();
+	m_rigidbodyId = -1;
+	m_enablePeriodic[0] = false;
+	m_enablePeriodic[1] = false;
+	m_enablePeriodic[2] = false;
+	m_periodic_target_boundary.setValue(btScalar(0.0), btScalar(0.0), btScalar(0.0));
+	m_periodic_limit_boundary.setValue(btScalar(0.0), btScalar(0.0), btScalar(0.0));
+	setDamping(constructionInfo.m_linearDamping, constructionInfo.m_angularDamping);
 
 	m_linearSleepingThreshold = constructionInfo.m_linearSleepingThreshold;
 	m_angularSleepingThreshold = constructionInfo.m_angularSleepingThreshold;
@@ -155,8 +164,9 @@ void btRigidBody::applyDamping(btScalar timeStep)
 	m_linearVelocity *= btMax((btScalar(1.0) - timeStep * m_linearDamping), btScalar(0.0));
 	m_angularVelocity *= btMax((btScalar(1.0) - timeStep * m_angularDamping), btScalar(0.0));
 #else
-	m_linearVelocity *= btPow(btScalar(1) - m_linearDamping, timeStep);
-	m_angularVelocity *= btPow(btScalar(1) - m_angularDamping, timeStep);
+	// Take length_scale into consideration (damping value passed pre-scaled by Reaticle).
+	m_linearVelocity *= btPow(m_linearDamping, timeStep);
+	m_angularVelocity *= btPow(m_angularDamping, timeStep);
 #endif
 
 	if (m_additionalDamping)

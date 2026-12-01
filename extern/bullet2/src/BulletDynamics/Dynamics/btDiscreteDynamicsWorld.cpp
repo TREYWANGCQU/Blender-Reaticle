@@ -194,6 +194,8 @@ btDiscreteDynamicsWorld::btDiscreteDynamicsWorld(btDispatcher* dispatcher, btBro
 	  m_solverIslandCallback(NULL),
 	  m_constraintSolver(constraintSolver),
 	  m_gravity(0, -10, 0),
+	  m_mi_periodic(0, 0, 0),
+	  m_mx_periodic(0, 0, 0),
 	  m_localTime(0),
 	  m_fixedTimeStep(0),
 	  m_synchronizeAllMotionStates(false),
@@ -202,6 +204,9 @@ btDiscreteDynamicsWorld::btDiscreteDynamicsWorld(btDispatcher* dispatcher, btBro
 	  m_latencyMotionStateInterpolation(true)
 
 {
+	m_is_periodic[0] = false;
+	m_is_periodic[1] = false;
+	m_is_periodic[2] = false;
 	if (!m_constraintSolver)
 	{
 		void* mem = btAlignedAlloc(sizeof(btSequentialImpulseConstraintSolver), 16);
@@ -449,6 +454,49 @@ int btDiscreteDynamicsWorld::stepSimulation(btScalar timeStep, int maxSubSteps, 
 	return numSimulationSubSteps;
 }
 
+int btDiscreteDynamicsWorld::stepSimulationSubSteps(btScalar timeStep, int /*maxSubSteps*/, int SubSteps)
+{
+	startProfiling(timeStep);
+
+	const int numSimulationSubSteps = (SubSteps > 0) ? SubSteps : 1;
+	m_localTime += timeStep;
+	m_fixedTimeStep = timeStep / btScalar(numSimulationSubSteps);
+
+	if (getDebugDrawer())
+	{
+		btIDebugDraw* debugDrawer = getDebugDrawer();
+		gDisableDeactivation = (debugDrawer->getDebugMode() & btIDebugDraw::DBG_NoDeactivation) != 0;
+	}
+
+	saveKinematicState(timeStep);
+	applyGravity();
+
+	for (int i = 0; i < numSimulationSubSteps; i++)
+	{
+		internalSingleStepSimulation(m_fixedTimeStep);
+		synchronizeMotionStates();
+	}
+
+#ifndef BT_NO_PROFILE
+	CProfileManager::Increment_Frame_Counter();
+#endif  //BT_NO_PROFILE
+
+	return numSimulationSubSteps;
+}
+
+void btDiscreteDynamicsWorld::setPeriodicBoundary(const btVector3& mi_periodic, const btVector3& mx_periodic)
+{
+	m_mi_periodic = mi_periodic;
+	m_mx_periodic = mx_periodic;
+}
+
+void btDiscreteDynamicsWorld::enablePeriodicBoundary(const bool enable[3])
+{
+	m_is_periodic[0] = enable[0];
+	m_is_periodic[1] = enable[1];
+	m_is_periodic[2] = enable[2];
+}
+
 void btDiscreteDynamicsWorld::internalSingleStepSimulation(btScalar timeStep)
 {
 	BT_PROFILE("internalSingleStepSimulation");
@@ -466,6 +514,8 @@ void btDiscreteDynamicsWorld::internalSingleStepSimulation(btScalar timeStep)
 	dispatchInfo.m_timeStep = timeStep;
 	dispatchInfo.m_stepCount = 0;
 	dispatchInfo.m_debugDraw = getDebugDrawer();
+	dispatchInfo.m_mi_periodic = m_mi_periodic;
+	dispatchInfo.m_mx_periodic = m_mx_periodic;
 
 	createPredictiveContacts(timeStep);
 
@@ -475,6 +525,7 @@ void btDiscreteDynamicsWorld::internalSingleStepSimulation(btScalar timeStep)
 	calculateSimulationIslands();
 
 	getSolverInfo().m_timeStep = timeStep;
+	getSolverInfo().m_box_periodic = m_mx_periodic - m_mi_periodic;
 
 	///solve contact and other joint constraints
 	solveConstraints(getSolverInfo());
@@ -961,6 +1012,24 @@ void btDiscreteDynamicsWorld::integrateTransformsInternal(btRigidBody** bodies, 
 			body->predictIntegratedTransform(timeStep, predictedTrans);
 
 			btScalar squareMotion = (predictedTrans.getOrigin() - body->getWorldTransform().getOrigin()).length2();
+
+			const btVector3 box_PBC = m_mx_periodic - m_mi_periodic;
+			btVector3 box_origin = predictedTrans.getOrigin();
+			for (unsigned int axis = 0; axis < 3; axis++)
+			{
+				if (box_PBC.m_floats[axis] > btScalar(0.0))
+				{
+					if (box_origin.m_floats[axis] >= m_mx_periodic.m_floats[axis])
+					{
+						box_origin.m_floats[axis] -= box_PBC.m_floats[axis];
+					}
+					else if (box_origin.m_floats[axis] < m_mi_periodic.m_floats[axis])
+					{
+						box_origin.m_floats[axis] += box_PBC.m_floats[axis];
+					}
+				}
+			}
+			predictedTrans.setOrigin(box_origin);
 
 			if (getDispatchInfo().m_useContinuous && body->getCcdSquareMotionThreshold() && body->getCcdSquareMotionThreshold() < squareMotion)
 			{

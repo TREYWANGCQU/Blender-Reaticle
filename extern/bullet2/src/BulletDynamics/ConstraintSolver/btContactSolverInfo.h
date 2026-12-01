@@ -17,6 +17,7 @@ subject to the following restrictions:
 #define BT_CONTACT_SOLVER_INFO
 
 #include "LinearMath/btScalar.h"
+#include "LinearMath/btVector3.h"
 
 enum btSolverMode
 {
@@ -70,6 +71,7 @@ struct btContactSolverInfoData
 	bool m_jointFeedbackInJointFrame;
 	int m_reportSolverAnalytics;
 	int m_numNonContactInnerIterations;
+	btVector3 m_box_periodic;
 };
 
 struct btContactSolverInfo : public btContactSolverInfoData
@@ -110,6 +112,7 @@ struct btContactSolverInfo : public btContactSolverInfoData
 		m_jointFeedbackInJointFrame = false;
 		m_reportSolverAnalytics = 0;
 		m_numNonContactInnerIterations = 1;   // the number of inner iterations for solving motor constraint in a single iteration of the constraint solve
+		m_box_periodic = btVector3(btScalar(0.0), btScalar(0.0), btScalar(0.0));
 	}
 };
 
