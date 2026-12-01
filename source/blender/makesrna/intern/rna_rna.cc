@@ -161,6 +161,12 @@ const EnumPropertyItem rna_enum_property_unit_items[] = {
     {PROP_UNIT_FREQUENCY, "FREQUENCY", 0, "Frequency", ""},
     {PROP_UNIT_WAVELENGTH_UM, "WAVELENGTH_UM", 0, "Wavelength (um)", ""},
     {PROP_UNIT_AUDIO_LEVEL, "AUDIO_LEVEL", 0, "Audio Level", ""},
+    {PROP_UNIT_FORCE, "FORCE", 0, "Force", ""},
+    {PROP_UNIT_STRESS, "STRESS", 0, "Stress", ""},
+    {PROP_UNIT_TORQUE, "TORQUE", 0, "Torque", ""},
+    {PROP_UNIT_ANVELOCITY, "ANVELOCITY", 0, "Angular Velocity", ""},
+    {PROP_UNIT_IMPULSE, "IMPULSE", 0, "Impulse", ""},
+    {PROP_UNIT_IMPULSE_MOMENT, "IMPULSE_MOMENT", 0, "Impulse Moment", ""},
     {0, nullptr, 0, nullptr, nullptr},
 };
 

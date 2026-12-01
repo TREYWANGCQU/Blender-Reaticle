@@ -917,10 +917,59 @@ static void rna_def_rigidbody_world(BlenderRNA *brna)
   /* time scale */
   prop = RNA_def_property(srna, "time_scale", PROP_FLOAT, PROP_NONE);
   RNA_def_property_float_sdna(prop, nullptr, "time_scale");
-  RNA_def_property_range(prop, 0.0f, 100.0f);
+  RNA_def_property_range(prop, 0.0f, FLT_MAX);
   RNA_def_property_ui_range(prop, 0.0f, 10.0f, 1, 3);
   RNA_def_property_float_default(prop, 1.0f);
   RNA_def_property_ui_text(prop, "Time Scale", "Change the speed of the simulation");
+  RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_reset");
+
+  /* periodic boundary conditions */
+  prop = RNA_def_property(srna, "use_periodic_x", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBW_FLAG_USE_PERIODIC_X);
+  RNA_def_property_ui_text(
+      prop, "Periodic X", "Enable periodic boundary condition along the X axis");
+  RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_reset");
+
+  prop = RNA_def_property(srna, "use_periodic_y", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBW_FLAG_USE_PERIODIC_Y);
+  RNA_def_property_ui_text(
+      prop, "Periodic Y", "Enable periodic boundary condition along the Y axis");
+  RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_reset");
+
+  prop = RNA_def_property(srna, "use_periodic_z", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "flag", RBW_FLAG_USE_PERIODIC_Z);
+  RNA_def_property_ui_text(
+      prop, "Periodic Z", "Enable periodic boundary condition along the Z axis");
+  RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_reset");
+
+  prop = RNA_def_property(srna, "upper_periodic_x", PROP_FLOAT, PROP_TRANSLATION);
+  RNA_def_property_float_sdna(prop, nullptr, "upper_periodic_x");
+  RNA_def_property_ui_text(prop, "Upper X", "X upper periodic boundary limit");
+  RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_reset");
+
+  prop = RNA_def_property(srna, "lower_periodic_x", PROP_FLOAT, PROP_TRANSLATION);
+  RNA_def_property_float_sdna(prop, nullptr, "lower_periodic_x");
+  RNA_def_property_ui_text(prop, "Lower X", "X lower periodic boundary limit");
+  RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_reset");
+
+  prop = RNA_def_property(srna, "upper_periodic_y", PROP_FLOAT, PROP_TRANSLATION);
+  RNA_def_property_float_sdna(prop, nullptr, "upper_periodic_y");
+  RNA_def_property_ui_text(prop, "Upper Y", "Y upper periodic boundary limit");
+  RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_reset");
+
+  prop = RNA_def_property(srna, "lower_periodic_y", PROP_FLOAT, PROP_TRANSLATION);
+  RNA_def_property_float_sdna(prop, nullptr, "lower_periodic_y");
+  RNA_def_property_ui_text(prop, "Lower Y", "Y lower periodic boundary limit");
+  RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_reset");
+
+  prop = RNA_def_property(srna, "upper_periodic_z", PROP_FLOAT, PROP_TRANSLATION);
+  RNA_def_property_float_sdna(prop, nullptr, "upper_periodic_z");
+  RNA_def_property_ui_text(prop, "Upper Z", "Z upper periodic boundary limit");
+  RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_reset");
+
+  prop = RNA_def_property(srna, "lower_periodic_z", PROP_FLOAT, PROP_TRANSLATION);
+  RNA_def_property_float_sdna(prop, nullptr, "lower_periodic_z");
+  RNA_def_property_ui_text(prop, "Lower Z", "Z lower periodic boundary limit");
   RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_reset");
 
   /* timestep */
@@ -928,7 +977,7 @@ static void rna_def_rigidbody_world(BlenderRNA *brna)
   RNA_def_property_int_sdna(prop, nullptr, "substeps_per_frame");
   RNA_def_property_range(prop, 1, SHRT_MAX);
   RNA_def_property_ui_range(prop, 1, 1000, 1, -1);
-  RNA_def_property_int_default(prop, 10);
+  RNA_def_property_int_default(prop, 20);
   RNA_def_property_ui_text(
       prop,
       "Substeps Per Frame",
@@ -939,16 +988,53 @@ static void rna_def_rigidbody_world(BlenderRNA *brna)
   /* constraint solver iterations */
   prop = RNA_def_property(srna, "solver_iterations", PROP_INT, PROP_NONE);
   RNA_def_property_int_sdna(prop, nullptr, "num_solver_iterations");
-  RNA_def_property_range(prop, 1, 1000);
-  RNA_def_property_ui_range(prop, 10, 100, 1, -1);
-  RNA_def_property_int_default(prop, 10);
+  RNA_def_property_range(prop, 1, SHRT_MAX);
+  RNA_def_property_ui_range(prop, 1, 100, 1, -1);
+  RNA_def_property_int_default(prop, 100);
   RNA_def_property_int_funcs(
       prop, nullptr, "rna_RigidBodyWorld_num_solver_iterations_set", nullptr);
   RNA_def_property_ui_text(
       prop,
       "Solver Iterations",
-      "Number of constraint solver iterations made per simulation step (higher values are more "
-      "accurate but slower)");
+      "Max number of constraint solver iterations made per simulation step (higher values are "
+      "more accurate but slower)");
+  RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_reset");
+
+  /* solver parameters */
+  prop = RNA_def_property(srna, "erp", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_float_sdna(prop, nullptr, "erp");
+  RNA_def_property_range(prop, 0.0f, 1.0f);
+  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 1, 3);
+  RNA_def_property_float_default(prop, 0.2f);
+  RNA_def_property_ui_text(
+      prop,
+      "ERP",
+      "Error Reduction Parameter: proportion of joint error fixed during the next simulation "
+      "step (0.1 to 0.8 recommended, default 0.2)");
+  RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_reset");
+
+  prop = RNA_def_property(srna, "cfm", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_float_sdna(prop, nullptr, "cfm");
+  RNA_def_property_range(prop, 0.0f, 1.0f);
+  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 1, 3);
+  RNA_def_property_float_default(prop, 0.0f);
+  RNA_def_property_ui_text(
+      prop,
+      "CFM",
+      "Constraint Force Mixing: positive values soften constraints and improve numerical "
+      "stability (default 0.0)");
+  RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_reset");
+
+  prop = RNA_def_property(srna, "lsr", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_float_sdna(prop, nullptr, "lsr");
+  RNA_def_property_range(prop, 0.0f, 1.0f);
+  RNA_def_property_ui_range(prop, 0.0f, 1.0f, 1, 3);
+  RNA_def_property_float_default(prop, 1.0e-5f);
+  RNA_def_property_ui_text(
+      prop,
+      "LSR",
+      "Least Squares Residual threshold for early solver termination (1e-10 double / 1e-5 "
+      "single recommended)");
   RNA_def_property_update(prop, NC_SCENE, "rna_RigidBodyWorld_reset");
 
   /* split impulse */
@@ -1104,6 +1190,71 @@ static void rna_def_rigidbody_object(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Mass", "How much the object 'weighs' irrespective of gravity");
   RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
+  /* DEM physics output properties */
+  prop = RNA_def_property(srna, "pos", PROP_FLOAT, PROP_TRANSLATION);
+  RNA_def_property_float_sdna(prop, nullptr, "pos");
+  RNA_def_property_ui_text(prop, "Position", "Rigid body position");
+
+  prop = RNA_def_property(srna, "orn", PROP_FLOAT, PROP_QUATERNION);
+  RNA_def_property_float_sdna(prop, nullptr, "orn");
+  RNA_def_property_ui_text(prop, "Orientation", "Rigid body orientation quaternion");
+
+  prop = RNA_def_property(srna, "lin_vel", PROP_FLOAT, PROP_VELOCITY);
+  RNA_def_property_float_sdna(prop, nullptr, "lin_vel");
+  RNA_def_property_ui_text(prop, "Velocity", "Linear velocity");
+
+  prop = RNA_def_property(srna, "an_vel", PROP_FLOAT, PROP_ANVELOCITY);
+  RNA_def_property_float_sdna(prop, nullptr, "an_vel");
+  RNA_def_property_ui_text(prop, "Angular Velocity", "Angular velocity");
+
+  prop = RNA_def_property(srna, "totalforce", PROP_FLOAT, PROP_FORCE);
+  RNA_def_property_float_sdna(prop, nullptr, "totalforce");
+  RNA_def_property_ui_text(prop, "Total Force", "Total force");
+
+  prop = RNA_def_property(srna, "totaltorque", PROP_FLOAT, PROP_TORQUE);
+  RNA_def_property_float_sdna(prop, nullptr, "totaltorque");
+  RNA_def_property_ui_text(prop, "Total Torque", "Total torque");
+
+  prop = RNA_def_property(srna, "num_contacts", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_float_sdna(prop, nullptr, "num_contacts");
+  RNA_def_property_ui_text(prop, "Contact Count", "Number of active contacts");
+
+  prop = RNA_def_property(srna, "rigidbody_id", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_float_sdna(prop, nullptr, "rigidbody_id");
+  RNA_def_property_ui_text(prop, "RigidBody ID", "Solver rigid body identifier");
+
+  prop = RNA_def_property(srna, "forcechain_id", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_float_sdna(prop, nullptr, "forcechain_id");
+  RNA_def_property_ui_text(prop, "Forcechain ID", "Top 3 contacting body IDs in force chain");
+
+  prop = RNA_def_property(srna, "forcechain_force", PROP_FLOAT, PROP_FORCE);
+  RNA_def_property_float_sdna(prop, nullptr, "forcechain_force");
+  RNA_def_property_ui_text(prop, "Forcechain Force", "Top 3 contact force magnitudes");
+
+  prop = RNA_def_property(srna, "forcechain_normal1", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_float_sdna(prop, nullptr, "forcechain_normal1");
+  RNA_def_property_ui_text(prop, "Forcechain Normal 1", "Contact normal for strongest force chain");
+
+  prop = RNA_def_property(srna, "forcechain_normal2", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_float_sdna(prop, nullptr, "forcechain_normal2");
+  RNA_def_property_ui_text(prop, "Forcechain Normal 2", "Contact normal for 2nd force chain");
+
+  prop = RNA_def_property(srna, "forcechain_normal3", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_float_sdna(prop, nullptr, "forcechain_normal3");
+  RNA_def_property_ui_text(prop, "Forcechain Normal 3", "Contact normal for 3rd force chain");
+
+  prop = RNA_def_property(srna, "chris_stress_x", PROP_FLOAT, PROP_TORQUE);
+  RNA_def_property_float_sdna(prop, nullptr, "chris_stress_x");
+  RNA_def_property_ui_text(prop, "Christoffersen Stress X", "Christoffersen stress sigma_xi (i=x,y,z)");
+
+  prop = RNA_def_property(srna, "chris_stress_y", PROP_FLOAT, PROP_TORQUE);
+  RNA_def_property_float_sdna(prop, nullptr, "chris_stress_y");
+  RNA_def_property_ui_text(prop, "Christoffersen Stress Y", "Christoffersen stress sigma_yi (i=x,y,z)");
+
+  prop = RNA_def_property(srna, "chris_stress_z", PROP_FLOAT, PROP_TORQUE);
+  RNA_def_property_float_sdna(prop, nullptr, "chris_stress_z");
+  RNA_def_property_ui_text(prop, "Christoffersen Stress Z", "Christoffersen stress sigma_zi (i=x,y,z)");
+
   /* Dynamics Parameters - Activation */
   /* TODO: define and figure out how to implement these. */
 
@@ -1152,7 +1303,7 @@ static void rna_def_rigidbody_object(BlenderRNA *brna)
   prop = RNA_def_property(srna, "linear_damping", PROP_FLOAT, PROP_FACTOR);
   RNA_def_property_float_sdna(prop, nullptr, "lin_damping");
   RNA_def_property_range(prop, 0.0f, 1.0f);
-  RNA_def_property_float_default(prop, 0.04f);
+  RNA_def_property_float_default(prop, 0.05f);
   RNA_def_property_float_funcs(prop, nullptr, "rna_RigidBodyOb_linear_damping_set", nullptr);
   RNA_def_property_ui_text(
       prop, "Linear Damping", "Amount of linear velocity that is lost over time");
@@ -1285,7 +1436,7 @@ static void rna_def_rigidbody_constraint(BlenderRNA *brna)
       prop, "Breakable", "Constraint can be broken if it receives an impulse above the threshold");
   RNA_def_property_update(prop, NC_OBJECT | ND_POINTCACHE, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "breaking_threshold", PROP_FLOAT, PROP_NONE);
+  prop = RNA_def_property(srna, "breaking_threshold", PROP_FLOAT, PROP_IMPULSE);
   RNA_def_property_float_sdna(prop, nullptr, "breaking_threshold");
   RNA_def_property_range(prop, 0.0f, FLT_MAX);
   RNA_def_property_ui_range(prop, 0.0f, 1000.0f, 100.0, 2);
@@ -1307,7 +1458,7 @@ static void rna_def_rigidbody_constraint(BlenderRNA *brna)
 
   prop = RNA_def_property(srna, "solver_iterations", PROP_INT, PROP_NONE);
   RNA_def_property_int_sdna(prop, nullptr, "num_solver_iterations");
-  RNA_def_property_range(prop, 1, 1000);
+  RNA_def_property_range(prop, 1, SHRT_MAX);
   RNA_def_property_ui_range(prop, 1, 100, 1, -1);
   RNA_def_property_int_default(prop, 10);
   RNA_def_property_int_funcs(prop, nullptr, "rna_RigidBodyCon_num_solver_iterations_set", nullptr);
@@ -1587,7 +1738,7 @@ static void rna_def_rigidbody_constraint(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Target Velocity", "Target linear motor velocity");
   RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "motor_lin_max_impulse", PROP_FLOAT, PROP_NONE);
+  prop = RNA_def_property(srna, "motor_lin_max_impulse", PROP_FLOAT, PROP_IMPULSE);
   RNA_def_property_float_sdna(prop, nullptr, "motor_lin_max_impulse");
   RNA_def_property_range(prop, 0.0f, FLT_MAX);
   RNA_def_property_ui_range(prop, 0.0f, 100.0f, 1, 3);
@@ -1597,7 +1748,7 @@ static void rna_def_rigidbody_constraint(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Max Impulse", "Maximum linear motor impulse");
   RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "motor_ang_target_velocity", PROP_FLOAT, PROP_NONE);
+  prop = RNA_def_property(srna, "motor_ang_target_velocity", PROP_FLOAT, PROP_ANVELOCITY);
   RNA_def_property_float_sdna(prop, nullptr, "motor_ang_target_velocity");
   RNA_def_property_range(prop, -FLT_MAX, FLT_MAX);
   RNA_def_property_ui_range(prop, -100.0f, 100.0f, 1, 3);
@@ -1607,7 +1758,7 @@ static void rna_def_rigidbody_constraint(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Target Velocity", "Target angular motor velocity");
   RNA_def_property_update(prop, NC_OBJECT, "rna_RigidBodyOb_reset");
 
-  prop = RNA_def_property(srna, "motor_ang_max_impulse", PROP_FLOAT, PROP_NONE);
+  prop = RNA_def_property(srna, "motor_ang_max_impulse", PROP_FLOAT, PROP_IMPULSE_MOMENT);
   RNA_def_property_float_sdna(prop, nullptr, "motor_ang_max_impulse");
   RNA_def_property_range(prop, 0.0f, FLT_MAX);
   RNA_def_property_ui_range(prop, 0.0f, 100.0f, 1, 3);

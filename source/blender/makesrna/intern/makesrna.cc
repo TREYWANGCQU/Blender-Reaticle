@@ -2870,6 +2870,18 @@ static const char *rna_property_subtypename(PropertySubType type)
       return "PROP_FREQUENCY";
     case PROP_WAVELENGTH_UM:
       return "PROP_WAVELENGTH_UM";
+    case PROP_FORCE:
+      return "PROP_FORCE";
+    case PROP_STRESS:
+      return "PROP_STRESS";
+    case PROP_TORQUE:
+      return "PROP_TORQUE";
+    case PROP_ANVELOCITY:
+      return "PROP_ANVELOCITY";
+    case PROP_IMPULSE:
+      return "PROP_IMPULSE";
+    case PROP_IMPULSE_MOMENT:
+      return "PROP_IMPULSE_MOMENT";
     default: {
       /* in case we don't have a type preset that includes the subtype */
       if (RNA_SUBTYPE_UNIT(type)) {
@@ -2919,6 +2931,18 @@ static const char *rna_property_subtype_unit(PropertySubType type)
       return "PROP_UNIT_WAVELENGTH_UM";
     case PROP_UNIT_AUDIO_LEVEL:
       return "PROP_UNIT_AUDIO_LEVEL";
+    case PROP_UNIT_FORCE:
+      return "PROP_UNIT_FORCE";
+    case PROP_UNIT_STRESS:
+      return "PROP_UNIT_STRESS";
+    case PROP_UNIT_TORQUE:
+      return "PROP_UNIT_TORQUE";
+    case PROP_UNIT_ANVELOCITY:
+      return "PROP_UNIT_ANVELOCITY";
+    case PROP_UNIT_IMPULSE:
+      return "PROP_UNIT_IMPULSE";
+    case PROP_UNIT_IMPULSE_MOMENT:
+      return "PROP_UNIT_IMPULSE_MOMENT";
     default:
       return "PROP_UNIT_UNKNOWN";
   }
