@@ -1586,6 +1586,331 @@ static bUnitCollection buAudioLevelCollection = {
     /*length*/ UNIT_COLLECTION_LENGTH(buDecibelDef),
 };
 
+/* Force. */
+static bUnitDef buForceDef[] = {
+    {
+        /*name*/ "kilonewton",
+        /*name_plural*/ "kilonewtons",
+        /*name_short*/ "kN",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Kilonewtons",
+        /*identifier*/ "KILONEWTONS",
+        /*scalar*/ UN_SC_KM,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    /* Base unit. */
+    {
+        /*name*/ "newton",
+        /*name_plural*/ "newtons",
+        /*name_short*/ "N",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Newtons",
+        /*identifier*/ "NEWTONS",
+        /*scalar*/ UN_SC_M,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    {
+        /*name*/ "millinewton",
+        /*name_plural*/ "millinewtons",
+        /*name_short*/ "mN",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Millinewtons",
+        /*identifier*/ "MILLINEWTONS",
+        /*scalar*/ UN_SC_MM,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    {
+        /*name*/ "micronewton",
+        /*name_plural*/ "micronewtons",
+        /*name_short*/ "uN",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Micronewtons",
+        /*identifier*/ "MICRONEWTONS",
+        /*scalar*/ UN_SC_UM,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    {
+        /*name*/ "nanonewton",
+        /*name_plural*/ "nanonewtons",
+        /*name_short*/ "nN",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Nanonewtons",
+        /*identifier*/ "NANONEWTONS",
+        /*scalar*/ UN_SC_UM * UN_SC_MM,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    {
+        /*name*/ "piconewton",
+        /*name_plural*/ "piconewtons",
+        /*name_short*/ "pN",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Piconewtons",
+        /*identifier*/ "PICONEWTONS",
+        /*scalar*/ UN_SC_UM * UN_SC_MM * UN_SC_MM,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    NULL_UNIT,
+};
+static bUnitCollection buForceCollection = {
+    /*units*/ buForceDef,
+    /*base_unit*/ 1,
+    /*flag*/ 0,
+    /*length*/ UNIT_COLLECTION_LENGTH(buForceDef),
+};
+
+/* Stress. */
+static bUnitDef buStressDef[] = {
+    {
+        /*name*/ "gigapascal",
+        /*name_plural*/ "gigapascals",
+        /*name_short*/ "GPa",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Gigapascals",
+        /*identifier*/ "GIGAPASCALS",
+        /*scalar*/ UN_SC_KM * UN_SC_KM * UN_SC_KM,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    {
+        /*name*/ "megapascal",
+        /*name_plural*/ "megapascals",
+        /*name_short*/ "MPa",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Megapascals",
+        /*identifier*/ "MEGAPASCALS",
+        /*scalar*/ UN_SC_KM * UN_SC_KM,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    {
+        /*name*/ "kilopascal",
+        /*name_plural*/ "kilopascals",
+        /*name_short*/ "kPa",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Kilopascals",
+        /*identifier*/ "KILOPASCALS",
+        /*scalar*/ UN_SC_KM,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    /* Base unit. */
+    {
+        /*name*/ "pascal",
+        /*name_plural*/ "pascals",
+        /*name_short*/ "Pa",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Pascals",
+        /*identifier*/ "PASCALS",
+        /*scalar*/ UN_SC_M,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    NULL_UNIT,
+};
+static bUnitCollection buStressCollection = {
+    /*units*/ buStressDef,
+    /*base_unit*/ 3,
+    /*flag*/ 0,
+    /*length*/ UNIT_COLLECTION_LENGTH(buStressDef),
+};
+
+/* Torque. */
+static bUnitDef buTorqueDef[] = {
+    /* Base unit. */
+    {
+        /*name*/ "newton meter",
+        /*name_plural*/ "newton meters",
+        /*name_short*/ "N*m",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Newton Meters",
+        /*identifier*/ "NEWTON_METERS",
+        /*scalar*/ UN_SC_M,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    {
+        /*name*/ "newton millimeter",
+        /*name_plural*/ "newton millimeters",
+        /*name_short*/ "N*mm",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Newton Millimeters",
+        /*identifier*/ "NEWTON_MILLIMETERS",
+        /*scalar*/ UN_SC_MM,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    {
+        /*name*/ "millinewton millimeter",
+        /*name_plural*/ "millinewton millimeters",
+        /*name_short*/ "mN*mm",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Millinewton Millimeters",
+        /*identifier*/ "MILLINEWTON_MILLIMETERS",
+        /*scalar*/ UN_SC_UM,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    NULL_UNIT,
+};
+static bUnitCollection buTorqueCollection = {
+    /*units*/ buTorqueDef,
+    /*base_unit*/ 0,
+    /*flag*/ 0,
+    /*length*/ UNIT_COLLECTION_LENGTH(buTorqueDef),
+};
+
+/* Angular Velocity. */
+static bUnitDef buAnvelocityDef[] = {
+    {
+        /*name*/ "angular frequency MHz",
+        /*name_plural*/ "angular frequency MHz",
+        /*name_short*/ "MHz",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "MHz",
+        /*identifier*/ "ANGULAR_MHZ",
+        /*scalar*/ M_PI * 2.0 * UN_SC_KM * UN_SC_KM,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    {
+        /*name*/ "angular frequency kHz",
+        /*name_plural*/ "angular frequency kHz",
+        /*name_short*/ "kHz",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "kHz",
+        /*identifier*/ "ANGULAR_KHZ",
+        /*scalar*/ M_PI * 2.0 * UN_SC_KM,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    /* Base unit. */
+    {
+        /*name*/ "radian per second",
+        /*name_plural*/ "radians per second",
+        /*name_short*/ "rad/s",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Radians per Second",
+        /*identifier*/ "RADIANS_PER_SECOND",
+        /*scalar*/ UN_SC_M,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    NULL_UNIT,
+};
+static bUnitCollection buAnvelocityCollection = {
+    /*units*/ buAnvelocityDef,
+    /*base_unit*/ 2,
+    /*flag*/ 0,
+    /*length*/ UNIT_COLLECTION_LENGTH(buAnvelocityDef),
+};
+
+/* Impulse. */
+static bUnitDef buImpulseDef[] = {
+    /* Base unit. */
+    {
+        /*name*/ "newton second",
+        /*name_plural*/ "newton seconds",
+        /*name_short*/ "N*s",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Newton Seconds",
+        /*identifier*/ "NEWTON_SECONDS",
+        /*scalar*/ UN_SC_M,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    {
+        /*name*/ "millinewton second",
+        /*name_plural*/ "millinewton seconds",
+        /*name_short*/ "mN*s",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Millinewton Seconds",
+        /*identifier*/ "MILLINEWTON_SECONDS",
+        /*scalar*/ UN_SC_MM,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    {
+        /*name*/ "micronewton second",
+        /*name_plural*/ "micronewton seconds",
+        /*name_short*/ "uN*s",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Micronewton Seconds",
+        /*identifier*/ "MICRONEWTON_SECONDS",
+        /*scalar*/ UN_SC_UM,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    {
+        /*name*/ "nanonewton second",
+        /*name_plural*/ "nanonewton seconds",
+        /*name_short*/ "nN*s",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Nanonewton Seconds",
+        /*identifier*/ "NANONEWTON_SECONDS",
+        /*scalar*/ UN_SC_UM * UN_SC_MM,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    NULL_UNIT,
+};
+static bUnitCollection buImpulseCollection = {
+    /*units*/ buImpulseDef,
+    /*base_unit*/ 0,
+    /*flag*/ 0,
+    /*length*/ UNIT_COLLECTION_LENGTH(buImpulseDef),
+};
+
+/* Impulse Moment. */
+static bUnitDef buImpulseMoDef[] = {
+    /* Base unit. */
+    {
+        /*name*/ "newton meter second",
+        /*name_plural*/ "newton meter seconds",
+        /*name_short*/ "N*m*s",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Newton Meter Seconds",
+        /*identifier*/ "NEWTON_METER_SECONDS",
+        /*scalar*/ UN_SC_M,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    {
+        /*name*/ "newton millimeter second",
+        /*name_plural*/ "newton millimeter seconds",
+        /*name_short*/ "N*mm*s",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Newton Millimeter Seconds",
+        /*identifier*/ "NEWTON_MILLIMETER_SECONDS",
+        /*scalar*/ UN_SC_MM,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    {
+        /*name*/ "millinewton millimeter second",
+        /*name_plural*/ "millinewton millimeter seconds",
+        /*name_short*/ "mN*mm*s",
+        /*name_alt*/ nullptr,
+        /*name_display*/ "Millinewton Millimeter Seconds",
+        /*identifier*/ "MILLINEWTON_MILLIMETER_SECONDS",
+        /*scalar*/ UN_SC_UM,
+        /*bias*/ 0.0,
+        /*flag*/ B_UNIT_DEF_NONE,
+    },
+    NULL_UNIT,
+};
+static bUnitCollection buImpulseMoCollection = {
+    /*units*/ buImpulseMoDef,
+    /*base_unit*/ 0,
+    /*flag*/ 0,
+    /*length*/ UNIT_COLLECTION_LENGTH(buImpulseMoDef),
+};
+
 #define UNIT_SYSTEM_TOT (((sizeof(bUnitSystems) / B_UNIT_TYPE_TOT) / sizeof(void *)) - 1)
 static const bUnitCollection *bUnitSystems[][B_UNIT_TYPE_TOT] = {
     /* Natural.
@@ -1611,6 +1936,12 @@ static const bUnitCollection *bUnitSystems[][B_UNIT_TYPE_TOT] = {
         /*B_UNIT_FREQUENCY*/ &buFrequencyCollection,
         /*B_UNIT_WAVELENGTH_UM*/ &buWavelengthLenUmCollection,
         /*B_UNIT_AUDIO_LEVEL*/ &buAudioLevelCollection,
+        /*B_UNIT_FORCE*/ nullptr,
+        /*B_UNIT_STRESS*/ nullptr,
+        /*B_UNIT_TORQUE*/ nullptr,
+        /*B_UNIT_ANVELOCITY*/ nullptr,
+        /*B_UNIT_IMPULSE*/ nullptr,
+        /*B_UNIT_IMPULSE_MOMENT*/ nullptr,
     },
     /* Metric. */
     {
@@ -1632,6 +1963,12 @@ static const bUnitCollection *bUnitSystems[][B_UNIT_TYPE_TOT] = {
         /*B_UNIT_FREQUENCY*/ &buFrequencyCollection,
         /*B_UNIT_WAVELENGTH_UM*/ &buWavelengthLenUmCollection,
         /*B_UNIT_AUDIO_LEVEL*/ &buAudioLevelCollection,
+        /*B_UNIT_FORCE*/ &buForceCollection,
+        /*B_UNIT_STRESS*/ &buStressCollection,
+        /*B_UNIT_TORQUE*/ &buTorqueCollection,
+        /*B_UNIT_ANVELOCITY*/ &buAnvelocityCollection,
+        /*B_UNIT_IMPULSE*/ &buImpulseCollection,
+        /*B_UNIT_IMPULSE_MOMENT*/ &buImpulseMoCollection,
     },
     /* Imperial. */
     {
@@ -1653,6 +1990,12 @@ static const bUnitCollection *bUnitSystems[][B_UNIT_TYPE_TOT] = {
         /*B_UNIT_FREQUENCY*/ &buFrequencyCollection,
         /*B_UNIT_WAVELENGTH_UM*/ &buWavelengthLenUmCollection,
         /*B_UNIT_AUDIO_LEVEL*/ &buAudioLevelCollection,
+        /*B_UNIT_FORCE*/ &buForceCollection,
+        /*B_UNIT_STRESS*/ &buStressCollection,
+        /*B_UNIT_TORQUE*/ &buTorqueCollection,
+        /*B_UNIT_ANVELOCITY*/ &buAnvelocityCollection,
+        /*B_UNIT_IMPULSE*/ &buImpulseCollection,
+        /*B_UNIT_IMPULSE_MOMENT*/ &buImpulseMoCollection,
     },
     {nullptr},
 };

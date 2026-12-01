@@ -131,7 +131,8 @@ void BKE_effectors_apply(ListBaseT<EffectorCache> *effectors,
                          struct EffectedPoint *point,
                          float *force,
                          float *wind_force,
-                         float *impulse);
+                         float *impulse,
+                         struct Object *ob_src = nullptr);
 void BKE_effectors_free(ListBaseT<EffectorCache> *lb);
 
 void pd_point_from_particle(struct ParticleSimulationData *sim,

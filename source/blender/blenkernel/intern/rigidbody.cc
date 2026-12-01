@@ -747,9 +747,10 @@ static void rigidbody_validate_sim_object(RigidBodyWorld *rbw, Object *ob, bool 
     RB_body_set_restitution(static_cast<rbRigidBody *>(rbo->shared->physics_object),
                             rbo->restitution);
 
+    const float length_scale = (rbw && rbw->length_scale > 0.0f) ? rbw->length_scale : 1.0f;
     RB_body_set_damping(static_cast<rbRigidBody *>(rbo->shared->physics_object),
-                        rbo->lin_damping,
-                        rbo->ang_damping);
+                        powf(1.0f - rbo->lin_damping, length_scale),
+                        powf(1.0f - rbo->ang_damping, length_scale));
     RB_body_set_sleep_thresh(static_cast<rbRigidBody *>(rbo->shared->physics_object),
                              rbo->lin_sleep_thresh,
                              rbo->ang_sleep_thresh);
@@ -1118,10 +1119,37 @@ void BKE_rigidbody_validate_sim_world(Scene *scene, RigidBodyWorld *rbw, bool re
     if (rbw->shared->runtime->physics_world) {
       RB_dworld_delete(rbw->shared->runtime->physics_world);
     }
-    rbw->shared->runtime->physics_world = RB_dworld_new(scene->physics_settings.gravity);
+
+    bool is_periodic[3] = {false, false, false};
+    float mi_periodic[3] = {0.0f, 0.0f, 0.0f};
+    float mx_periodic[3] = {0.0f, 0.0f, 0.0f};
+    if (rbw->flag & RBW_FLAG_USE_PERIODIC_X) {
+      is_periodic[0] = true;
+      mi_periodic[0] = rbw->lower_periodic_x;
+      mx_periodic[0] = rbw->upper_periodic_x;
+    }
+    if (rbw->flag & RBW_FLAG_USE_PERIODIC_Y) {
+      is_periodic[1] = true;
+      mi_periodic[1] = rbw->lower_periodic_y;
+      mx_periodic[1] = rbw->upper_periodic_y;
+    }
+    if (rbw->flag & RBW_FLAG_USE_PERIODIC_Z) {
+      is_periodic[2] = true;
+      mi_periodic[2] = rbw->lower_periodic_z;
+      mx_periodic[2] = rbw->upper_periodic_z;
+    }
+
+    rbw->length_scale = scene->unit.scale_length;
+    rbw->shared->runtime->physics_world = RB_dworld_new(
+        scene->physics_settings.gravity, mi_periodic, mx_periodic);
+    RB_world_set_enable_periodic_boundary(rbw->shared->runtime->physics_world, is_periodic);
+    RB_world_set_periodic_boundary(
+        rbw->shared->runtime->physics_world, mi_periodic, mx_periodic);
   }
 
   RB_dworld_set_solver_iterations(rbw->shared->runtime->physics_world, rbw->num_solver_iterations);
+  RB_dworld_set_solver_parameters(
+      rbw->shared->runtime->physics_world, rbw->erp, rbw->cfm, rbw->lsr);
   RB_dworld_set_split_impulse(rbw->shared->runtime->physics_world,
                               rbw->flag & RBW_FLAG_USE_SPLIT_IMPULSE);
 }
@@ -1153,10 +1181,12 @@ RigidBodyWorld *BKE_rigidbody_create_world(Scene *scene)
 
   rbw->time_scale = 1.0f;
 
-  /* Most high quality Bullet example files has an internal frame-rate of 240hz.
-   * The blender default scene has a frame rate of 24, so take 10 sub-steps (24fps * 10). */
-  rbw->substeps_per_frame = 10;
-  rbw->num_solver_iterations = 10; /* 10 is bullet default */
+  rbw->substeps_per_frame = 20;
+  rbw->num_solver_iterations = 100;
+  rbw->erp = 0.2f;
+  rbw->cfm = 0.0f;
+  rbw->lsr = 1.0e-5f;
+  rbw->length_scale = (scene->unit.scale_length > 0.0f) ? scene->unit.scale_length : 1.0f;
 
   rbw->shared->pointcache = BKE_ptcache_add(&(rbw->shared->ptcaches));
   rbw->shared->pointcache->step = 1;
@@ -1239,7 +1269,7 @@ RigidBodyOb *BKE_rigidbody_create_object(Scene *scene, Object *ob, eRigidBodyOb_
   rbo->lin_sleep_thresh = 0.4f; /* 0.4 is half of Bullet default */
   rbo->ang_sleep_thresh = 0.5f; /* 0.5 is half of Bullet default */
 
-  rbo->lin_damping = 0.04f;
+  rbo->lin_damping = 0.05f;
   rbo->ang_damping = 0.1f;
 
   rbo->col_groups = 1;
@@ -1658,6 +1688,7 @@ static void rigidbody_update_sim_world(Scene *scene, RigidBodyWorld *rbw)
 
   /* update gravity, since this RNA setting is not part of RigidBody settings */
   RB_dworld_set_gravity(rbw->shared->runtime->physics_world, adj_gravity);
+  rbw->length_scale = (scene->unit.scale_length > 0.0f) ? scene->unit.scale_length : 1.0f;
 
   /* update object array in case there are changes */
   rigidbody_update_ob_array(rbw);
@@ -1988,7 +2019,7 @@ static void rigidbody_update_external_forces(Depsgraph *depsgraph,
          * - we use 'central force' since apply force requires a "relative position"
          *   which we don't have... */
         BKE_effectors_apply(
-            effectors, nullptr, effector_weights, &epoint, eff_force, nullptr, nullptr);
+            effectors, nullptr, effector_weights, &epoint, eff_force, nullptr, nullptr, ob);
         if (G.f & G_DEBUG) {
           printf("\tapplying force (%f,%f,%f) to '%s'\n",
                  eff_force[0],
@@ -2259,23 +2290,29 @@ void BKE_rigidbody_do_simulation(Depsgraph *depsgraph, Scene *scene, float ctime
     }
 
     const float frame_diff = ctime - rbw->ltime;
-    /* calculate how much time elapsed since last step in seconds */
-    const float timestep = 1.0f / float(scene->frames_per_second()) * frame_diff * rbw->time_scale;
+    const float scale_length = (scene->unit.scale_length > 0.0f) ? scene->unit.scale_length : 1.0f;
+    /* calculate how much time elapsed since last step in seconds, scaled by scene unit length */
+    const float timestep = 1.0f / float(scene->frames_per_second()) * frame_diff *
+                           rbw->time_scale / scale_length;
 
-    const float substep = timestep / rbw->substeps_per_frame;
+    const int substeps_per_frame = (rbw->substeps_per_frame > 0) ? rbw->substeps_per_frame : 1;
+    const float substep = timestep / float(substeps_per_frame);
 
     ListBaseT<LinkData> kinematic_substep_targets = rigidbody_create_substep_data(rbw);
 
-    const float interp_step = 1.0f / rbw->substeps_per_frame;
+    const float interp_step = 1.0f / float(substeps_per_frame);
     float cur_interp_val = interp_step;
 
     /* update and validate simulation */
     rigidbody_update_simulation(depsgraph, scene, rbw, false);
 
-    for (int i = 0; i < rbw->substeps_per_frame; i++) {
+    for (int i = 0; i < substeps_per_frame; i++) {
+      if (i > 0) {
+        RB_dworld_clearforce(rbw->shared->runtime->physics_world);
+      }
       rigidbody_update_external_forces(depsgraph, scene, rbw);
       rigidbody_update_kinematic_obj_substep(&kinematic_substep_targets, cur_interp_val);
-      RB_dworld_step_simulation(rbw->shared->runtime->physics_world, substep, 0, substep);
+      RB_dworld_step_simulation(rbw->shared->runtime->physics_world, substep, 0, 1);
       cur_interp_val += interp_step;
     }
     rigidbody_free_substep_data(&kinematic_substep_targets);
@@ -2285,6 +2322,7 @@ void BKE_rigidbody_do_simulation(Depsgraph *depsgraph, Scene *scene, float ctime
     /* write cache for current frame */
     BKE_ptcache_validate(cache, int(ctime));
     BKE_ptcache_write(&pid, uint(ctime));
+    RB_dworld_clearforce(rbw->shared->runtime->physics_world);
 
     rbw->ltime = ctime;
   }

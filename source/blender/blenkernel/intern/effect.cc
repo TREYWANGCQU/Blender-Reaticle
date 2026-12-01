@@ -21,9 +21,11 @@
 #include "DNA_object_force_types.h"
 #include "DNA_object_types.h"
 #include "DNA_particle_types.h"
+#include "DNA_rigidbody_types.h"
 #include "DNA_scene_types.h"
 #include "DNA_texture_types.h"
 
+#include "BLI_bounds_types.hh"
 #include "BLI_ghash.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_base_safe.hh"
@@ -972,7 +974,9 @@ static void do_texture_effector(EffectorCache *eff,
 static void do_physical_effector(EffectorCache *eff,
                                  EffectorData *efd,
                                  EffectedPoint *point,
-                                 float *total_force)
+                                 float *total_force,
+                                 const float eff_area,
+                                 const bool is_rigidbody)
 {
   PartDeflect *pd = eff->pd;
   RNG *rng = eff->rng;
@@ -997,10 +1001,15 @@ static void do_physical_effector(EffectorCache *eff,
   switch (pd->forcefield) {
     case PFIELD_WIND:
       copy_v3_v3(force, efd->nor);
-      mul_v3_fl(force, strength * efd->falloff);
+      mul_v3_fl(force, strength * efd->falloff * eff_area);
       break;
     case PFIELD_FORCE:
-      normalize_v3(force);
+      if (is_rigidbody) {
+        copy_v3_v3(force, efd->nor);
+      }
+      else {
+        normalize_v3(force);
+      }
       if (pd->flag & PFIELD_GRAVITATION) { /* Option: Multiply by 1/distance^2 */
         if (efd->distance < FLT_EPSILON) {
           strength = 0.0f;
@@ -1009,7 +1018,7 @@ static void do_physical_effector(EffectorCache *eff,
           strength *= powf(efd->distance, -2.0f);
         }
       }
-      mul_v3_fl(force, strength * efd->falloff);
+      mul_v3_fl(force, strength * efd->falloff * eff_area);
       break;
     case PFIELD_VORTEX:
       /* old vortex force */
@@ -1112,7 +1121,7 @@ static void do_physical_effector(EffectorCache *eff,
   }
 
   if (pd->flag & PFIELD_DO_LOCATION) {
-    madd_v3_v3fl(total_force, force, 1.0f / point->vel_to_sec);
+    madd_v3_v3fl(total_force, force, is_rigidbody ? 1.0f : (1.0f / point->vel_to_sec));
 
     if (!ELEM(pd->forcefield, PFIELD_HARMONIC, PFIELD_DRAG) && pd->f_flow != 0.0f) {
       madd_v3_v3fl(total_force, point->vel, -pd->f_flow * flow_falloff);
@@ -1131,13 +1140,51 @@ static void do_physical_effector(EffectorCache *eff,
   }
 }
 
+static float rigidbody_cal_eff_area(const Object *ob, const EffectorData *efd)
+{
+  if (ob == nullptr || ob->rigidbody_object == nullptr) {
+    return 1.0f;
+  }
+
+  const std::optional<Bounds<float3>> bounds = BKE_object_boundbox_get(ob);
+  if (!bounds) {
+    return 1.0f;
+  }
+
+  const float3 size = (bounds->max - bounds->min) * float3(ob->scale);
+  const float lx = fabsf(size[0]);
+  const float ly = fabsf(size[1]);
+  const float lz = fabsf(size[2]);
+
+  if (ob->rigidbody_object->shape == RB_SHAPE_SPHERE) {
+    const float radius = 0.5f * MAX3(lx, ly, lz);
+    return float(M_PI) * radius * radius;
+  }
+
+  float tmat[3][3];
+  BKE_object_rot_to_mat3(ob, tmat, true);
+
+  float nor[3];
+  copy_v3_v3(nor, efd->nor);
+  if (normalize_v3(nor) <= FLT_EPSILON) {
+    return 1.0f;
+  }
+
+  /* Projected area of an oriented bounding box (lx, ly, lz) onto the plane normal to `nor`. */
+  const float proj_x = fabsf(dot_v3v3(tmat[0], nor));
+  const float proj_y = fabsf(dot_v3v3(tmat[1], nor));
+  const float proj_z = fabsf(dot_v3v3(tmat[2], nor));
+  return (ly * lz * proj_x) + (lz * lx * proj_y) + (lx * ly * proj_z);
+}
+
 void BKE_effectors_apply(ListBaseT<EffectorCache> *effectors,
                          ListBaseT<ColliderCache> *colliders,
                          EffectorWeights *weights,
                          EffectedPoint *point,
                          float *force,
                          float *wind_force,
-                         float *impulse)
+                         float *impulse,
+                         Object *ob_src)
 {
   /* WARNING(@ideasman42): historic comment?
    * Many of these parameters don't exist!
@@ -1194,7 +1241,9 @@ void BKE_effectors_apply(ListBaseT<EffectorCache> *effectors,
               do_texture_effector(&eff, &efd, point, out_force);
             }
             else {
-              do_physical_effector(&eff, &efd, point, out_force);
+              const bool is_rigidbody = (ob_src != nullptr && ob_src->rigidbody_object != nullptr);
+              const float eff_area = is_rigidbody ? rigidbody_cal_eff_area(ob_src, &efd) : 1.0f;
+              do_physical_effector(&eff, &efd, point, out_force, eff_area, is_rigidbody);
 
               /* for softbody backward compatibility */
               if (point->flag & PE_WIND_AS_SPEED && impulse) {

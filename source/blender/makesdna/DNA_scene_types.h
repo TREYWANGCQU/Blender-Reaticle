@@ -927,7 +927,8 @@ struct RenderData {
    */
   int mode = R_SAVE_OUTPUT;
 
-  short frs_sec = 24;
+  /** Frames per second, Reaticle DEM default = 50. */
+  short frs_sec = 50;
 
   /**
    * What to do with the sky/background.
