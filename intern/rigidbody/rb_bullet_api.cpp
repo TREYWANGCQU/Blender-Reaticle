@@ -121,9 +121,13 @@ static inline void copy_quat_btquat(float quat[4], const btQuaternion &btquat)
 
 /* Setup ---------------------------- */
 
-rbDynamicsWorld *RB_dworld_new(const float gravity[3])
+rbDynamicsWorld *RB_dworld_new(const float gravity[3],
+                               const float mi_periodic[3],
+                               const float mx_periodic[3])
 {
   rbDynamicsWorld *world = new rbDynamicsWorld;
+  const btVector3 size_box_periodic = btVector3(mx_periodic[0], mx_periodic[1], mx_periodic[2]) -
+                                      btVector3(mi_periodic[0], mi_periodic[1], mi_periodic[2]);
 
   /* collision detection/handling */
   world->collisionConfiguration = new btDefaultCollisionConfiguration();
@@ -131,7 +135,9 @@ rbDynamicsWorld *RB_dworld_new(const float gravity[3])
   world->dispatcher = new btCollisionDispatcher(world->collisionConfiguration);
   btGImpactCollisionAlgorithm::registerAlgorithm((btCollisionDispatcher *)world->dispatcher);
 
-  world->pairCache = new btDbvtBroadphase();
+  btDbvtBroadphase *btDB = new btDbvtBroadphase();
+  btDB->setPeriodic(size_box_periodic);
+  world->pairCache = btDB;
 
   world->filterCallback = new rbFilterCallback();
   world->pairCache->getOverlappingPairCache()->setOverlapFilterCallback(world->filterCallback);
@@ -174,6 +180,22 @@ void RB_dworld_set_gravity(rbDynamicsWorld *world, const float g_in[3])
   world->dynamicsWorld->setGravity(btVector3(g_in[0], g_in[1], g_in[2]));
 }
 
+/* Periodic Boundary */
+
+void RB_world_set_periodic_boundary(rbDynamicsWorld *world,
+                                    const float mi_periodic[3],
+                                    const float mx_periodic[3])
+{
+  world->dynamicsWorld->setPeriodicBoundary(
+      btVector3(mi_periodic[0], mi_periodic[1], mi_periodic[2]),
+      btVector3(mx_periodic[0], mx_periodic[1], mx_periodic[2]));
+}
+
+void RB_world_set_enable_periodic_boundary(rbDynamicsWorld *world, const bool enable[3])
+{
+  world->dynamicsWorld->enablePeriodicBoundary(enable);
+}
+
 /* Constraint Solver */
 
 void RB_dworld_set_solver_iterations(rbDynamicsWorld *world, int num_solver_iterations)
@@ -181,6 +203,15 @@ void RB_dworld_set_solver_iterations(rbDynamicsWorld *world, int num_solver_iter
   btContactSolverInfo &info = world->dynamicsWorld->getSolverInfo();
 
   info.m_numIterations = num_solver_iterations;
+}
+
+void RB_dworld_set_solver_parameters(rbDynamicsWorld *world, float erp, float cfm, float lsr)
+{
+  btContactSolverInfo &info = world->dynamicsWorld->getSolverInfo();
+
+  info.m_erp = erp;
+  info.m_globalCfm = cfm;
+  info.m_leastSquaresResidualThreshold = lsr;
 }
 
 /* Split Impulse */
@@ -197,9 +228,14 @@ void RB_dworld_set_split_impulse(rbDynamicsWorld *world, int split_impulse)
 void RB_dworld_step_simulation(rbDynamicsWorld *world,
                                float timeStep,
                                int maxSubSteps,
-                               float timeSubStep)
+                               int SubSteps)
 {
-  world->dynamicsWorld->stepSimulation(timeStep, maxSubSteps, timeSubStep);
+  world->dynamicsWorld->stepSimulationSubSteps(timeStep, maxSubSteps, SubSteps);
+}
+
+void RB_dworld_clearforce(rbDynamicsWorld *world)
+{
+  world->dynamicsWorld->clearForces();
 }
 
 /* Export -------------------------- */
@@ -526,6 +562,58 @@ void RB_body_set_angular_factor(rbRigidBody *object, float x, float y, float z)
 {
   btRigidBody *body = object->body;
   body->setAngularFactor(btVector3(x, y, z));
+}
+
+void RB_body_get_totalforce(rbRigidBody *object, float v_out[3])
+{
+  btRigidBody *body = object->body;
+  copy_v3_btvec3(v_out, body->getTotalForceRecord());
+}
+
+void RB_body_get_totaltorque(rbRigidBody *object, float v_out[3])
+{
+  btRigidBody *body = object->body;
+  copy_v3_btvec3(v_out, body->getTotalTorqueRecord());
+}
+
+void RB_body_get_chris_stress(rbRigidBody *object, float v1[3], float v2[3], float v3[3])
+{
+  btRigidBody *body = object->body;
+  copy_v3_btvec3(v1, body->getChrisStressX());
+  copy_v3_btvec3(v2, body->getChrisStressY());
+  copy_v3_btvec3(v3, body->getChrisStressZ());
+}
+
+void RB_body_get_ForcechainNormal(rbRigidBody *object, float v1[3], float v2[3], float v3[3])
+{
+  btRigidBody *body = object->body;
+  copy_v3_btvec3(v1, body->getForcechainNormal1());
+  copy_v3_btvec3(v2, body->getForcechainNormal2());
+  copy_v3_btvec3(v3, body->getForcechainNormal3());
+}
+
+void RB_body_get_ForcechainForce(rbRigidBody *object, float v[3])
+{
+  btRigidBody *body = object->body;
+  copy_v3_btvec3(v, body->getForcechainForce());
+}
+
+float RB_body_get_num_contacts(rbRigidBody *object)
+{
+  btRigidBody *body = object->body;
+  return (float)body->getNumContacts();
+}
+
+float RB_body_get_rigidbodyId(rbRigidBody *object)
+{
+  btRigidBody *body = object->body;
+  return (float)body->getrigidbodyId();
+}
+
+void RB_body_get_ForcechainId(rbRigidBody *object, float v[3])
+{
+  btRigidBody *body = object->body;
+  copy_v3_btvec3(v, body->getforcechainId());
 }
 
 /* ............ */

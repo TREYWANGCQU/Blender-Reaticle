@@ -50,7 +50,9 @@ typedef struct rbConstraint rbConstraint;
 
 /* Create a new dynamics world instance */
 /* TODO: add args to set the type of constraint solvers, etc. */
-rbDynamicsWorld *RB_dworld_new(const float gravity[3]);
+rbDynamicsWorld *RB_dworld_new(const float gravity[3],
+                               const float mi_periodic[3],
+                               const float mx_periodic[3]);
 
 /* Delete the given dynamics world, and free any extra data it may require */
 void RB_dworld_delete(rbDynamicsWorld *world);
@@ -61,19 +63,27 @@ void RB_dworld_delete(rbDynamicsWorld *world);
 void RB_dworld_get_gravity(rbDynamicsWorld *world, float g_out[3]);
 void RB_dworld_set_gravity(rbDynamicsWorld *world, const float g_in[3]);
 
+/* Periodic */
+void RB_world_set_enable_periodic_boundary(rbDynamicsWorld *world, const bool enable[3]);
+void RB_world_set_periodic_boundary(rbDynamicsWorld *world,
+                                    const float mi_periodic[3],
+                                    const float mx_periodic[3]);
+
 /* Constraint Solver */
 void RB_dworld_set_solver_iterations(rbDynamicsWorld *world, int num_solver_iterations);
+void RB_dworld_set_solver_parameters(rbDynamicsWorld *world, float erp, float cfm, float lsr);
 /* Split Impulse */
 void RB_dworld_set_split_impulse(rbDynamicsWorld *world, int split_impulse);
 
 /* Simulation ----------------------- */
 
-/* Step the simulation by the desired amount (in seconds) with extra controls on substep sizes and
+/* Step the simulation by the desired amount (in seconds) with extra controls on substep counts and
  * maximum substeps */
 void RB_dworld_step_simulation(rbDynamicsWorld *world,
                                float timeStep,
                                int maxSubSteps,
-                               float timeSubStep);
+                               int SubSteps);
+void RB_dworld_clearforce(rbDynamicsWorld *world);
 
 /* Export -------------------------- */
 
@@ -165,6 +175,21 @@ void RB_body_set_linear_velocity(rbRigidBody *object, const float v_in[3]);
 /* Angular Velocity */
 void RB_body_get_angular_velocity(rbRigidBody *object, float v_out[3]);
 void RB_body_set_angular_velocity(rbRigidBody *object, const float v_in[3]);
+
+/* Force, Torque, Stress & Forcechain */
+void RB_body_get_totalforce(rbRigidBody *object, float v_out[3]);
+void RB_body_get_totaltorque(rbRigidBody *object, float v_out[3]);
+void RB_body_get_chris_stress(rbRigidBody *object, float v1[3], float v2[3], float v3[3]);
+void RB_body_get_ForcechainNormal(rbRigidBody *object, float v1[3], float v2[3], float v3[3]);
+float RB_body_get_num_contacts(rbRigidBody *object);
+float RB_body_get_rigidbodyId(rbRigidBody *object);
+void RB_body_get_ForcechainId(rbRigidBody *object, float v[3]);
+void RB_body_get_ForcechainForce(rbRigidBody *object, float v[3]);
+
+/* Periodic boundary axes */
+#define RB_PERIODIC_X 0
+#define RB_PERIODIC_Y 1
+#define RB_PERIODIC_Z 2
 
 /* Linear/Angular Factor, used to lock translation/rotation axes */
 void RB_body_set_linear_factor(rbRigidBody *object, float x, float y, float z);
